@@ -1,0 +1,2 @@
+import { FeatureScreen } from "@/components/feature-screen";
+export default function ProfileTab() { return <FeatureScreen eyebrow="PROFILE" title="Your account, your control." description="Manage profile information, password, support access, legal documents, notification preferences, and logout." items={["Full name and mobile number", "Account status and referral code", "Secure password change and session handling"]} />; }

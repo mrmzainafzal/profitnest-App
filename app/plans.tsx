@@ -1,0 +1,2 @@
+import { FeatureScreen } from "@/components/feature-screen";
+export default function PlansScreen() { return <FeatureScreen eyebrow="INVESTMENT PLANS" title="Choose with clarity." description="Browse active plans published by your administrator. Amounts, terms, fees, and availability are always fetched from the secure API." actionLabel="Refresh plans" actionHref="/(tabs)" items={["Active plans will load from the backend", "Product terms and disclosures are shown before confirmation", "No return percentages are hard-coded in the app"]} />; }

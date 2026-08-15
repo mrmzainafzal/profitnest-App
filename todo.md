@@ -1,0 +1,29 @@
+# ProfitNest Project TODO
+
+- [x] Initialize a clean editable ProfitNest mobile project
+- [x] Create the mobile interface design plan
+- [x] Record the distinction between the available Expo/React Native Android foundation and the requested native Kotlin/Compose stack
+- [x] Create ProfitNest brand theme tokens and visual identity
+- [x] Generate and install the ProfitNest app icon, splash icon, favicon, and adaptive-icon assets
+- [x] Implement authenticated and unauthenticated navigation shells
+- [ ] Implement registration, login, logout, forgot-password, reset-password, and change-password flows
+- [ ] Add secure access-token and refresh-token storage boundaries
+- [x] Implement Home dashboard with server-backed summary states
+- [x] Implement dynamically fetched investment-plan list and refresh behavior
+- [ ] Implement plan details, disclosures, and investment confirmation flow
+- [ ] Implement investments list and investment detail/status states
+- [x] Implement wallet summary and immutable-ledger transaction views
+- [ ] Implement deposit flow with payment-provider abstraction and pending/success/failure states
+- [ ] Implement withdrawal flow with server-driven fees, limits, and statuses
+- [x] Implement referral dashboard and sharing flow
+- [x] Implement notification center and unread-count states
+- [x] Implement profile, settings, support, privacy, and terms screens
+- [ ] Define the API contract and backend integration boundary
+- [ ] Add backend data models, validation, authorization, and ledger transaction rules
+- [ ] Add payment webhook/idempotency documentation and integration boundary
+- [ ] Add admin-dashboard architecture or companion web project scope
+- [ ] Add environment-variable and local setup documentation
+- [ ] Add tests for core client behavior and API boundaries
+- [x] Run type checking, linting, and available automated tests
+- [x] Verify the preview and key navigation paths
+- [ ] Create the final checkpoint and deliver the editable project reference

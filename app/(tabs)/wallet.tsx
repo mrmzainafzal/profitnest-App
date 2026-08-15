@@ -1,0 +1,2 @@
+import { FeatureScreen } from "@/components/feature-screen";
+export default function WalletTab() { return <FeatureScreen eyebrow="WALLET" title="Your money, accounted for." description="View available, pending, referral, invested, and earnings balances from the server-backed wallet ledger." items={["Immutable ledger entries for every financial change", "Deposit and withdrawal actions remain server-authoritative", "Transaction references and statuses are preserved"]} />; }

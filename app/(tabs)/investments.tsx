@@ -1,0 +1,2 @@
+import { FeatureScreen } from "@/components/feature-screen";
+export default function InvestmentsTab() { return <FeatureScreen eyebrow="INVESTMENTS" title="Track what is active." description="Review active, pending, and completed investments with dates, amounts, statuses, and server-provided product outcomes." items={["Active investment summary", "Backend-controlled terms and status", "No return calculations performed in the client"]} />; }
