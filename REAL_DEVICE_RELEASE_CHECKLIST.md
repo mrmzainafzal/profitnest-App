@@ -8,7 +8,7 @@ Every row must be checked off on a real device — local tests do NOT replace th
 - [ ] Build the preview APK: `npx eas-cli@15 build --platform android --profile preview`
   (or install from a locally built APK). `preview` = `distribution: internal`, APK.
 - [ ] The API is reachable from the phone over **HTTPS** (`EXPO_PUBLIC_API_URL` baked
-  into the build must be the public API URL, e.g. `https://api.your-domain.com`).
+  into the build must be the public API URL, `https://profitnest-app-3oq3.onrender.com`).
 - [ ] Backend running against the real/production database, migrations applied.
 - [ ] Two test accounts: a normal user (register via the app) and an admin
       (register, then `DATABASE_URL="<prod>" node scripts/promote-admin.mjs <email> admin`).

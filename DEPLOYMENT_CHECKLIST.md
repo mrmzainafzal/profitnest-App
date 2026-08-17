@@ -77,7 +77,7 @@ This replaces the old `OWNER_OPEN_ID` bootstrap. Reversible with `node scripts/p
 - [ ] Log in: `eas login` (with your Expo account).
 - [ ] Create/link the project: `eas init` (slug `profitnest`).
 - [ ] Set **public** build env vars (these are embedded in the app — never put secrets here):
-  - `eas env:set EXPO_PUBLIC_API_URL` → `https://api.profitnest.com`
+  - `eas env:set EXPO_PUBLIC_API_URL` → `https://profitnest-app-3oq3.onrender.com` (live backend)
 - [ ] `eas.json` already defines the profiles: `development` (dev client), `preview` (internal APK), `production` (AAB + auto-incremented versionCode). No changes required.
 
 ## F2. Safe production smoke test (read-only)
@@ -91,7 +91,7 @@ node dist/index.mjs
 API_URL=http://localhost:3100 pnpm test:prod-smoke
 
 # After real deployment (the suite registers/logs in via the API itself):
-API_URL=https://api.<domain> TEST_EMAIL=smoke@example.com TEST_PASSWORD='...' \
+API_URL=https://profitnest-app-3oq3.onrender.com TEST_EMAIL=smoke@example.com TEST_PASSWORD='...' \
   TEST_ADMIN_EMAIL=admin@example.com TEST_ADMIN_PASSWORD='...' pnpm test:prod-smoke
 # (TEST_* overrides are optional; the suite falls back to local minted tokens
 #  signed with JWT_SECRET when they are missing)
@@ -111,7 +111,7 @@ The two failed-attempt checks (401/403 on invalid bearer, UNAUTHORIZED on anonym
 ```bash
 eas login
 eas init
-eas env:set EXPO_PUBLIC_API_URL https://api.profitnest.com
+eas env:set EXPO_PUBLIC_API_URL https://profitnest-app-3oq3.onrender.com
 eas build -p android --profile preview
 ```
 

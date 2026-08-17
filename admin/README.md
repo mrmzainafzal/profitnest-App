@@ -38,7 +38,7 @@ the session cookie flow works same-origin without CORS setup.
 Set in `admin/.env`:
 
 ```
-VITE_ADMIN_API_URL=https://api.YOUR-DOMAIN.com
+VITE_ADMIN_API_URL=https://profitnest-app-3oq3.onrender.com
 ```
 
 The login page accepts **email + password** (same accounts as the mobile app;

@@ -11,7 +11,7 @@
  *   API_URL=http://localhost:3100 JWT_SECRET=... pnpm tsx tests/production.smoke.ts
  *
  * Production run (real session; admin checks require an admin session):
- *   API_URL=https://api.YOUR-DOMAIN.com pnpm tsx tests/production.smoke.ts
+ *   API_URL=https://profitnest-app-3oq3.onrender.com pnpm tsx tests/production.smoke.ts
  *   TEST_EMAIL=<account-email> TEST_PASSWORD=<account-password>
  *   TEST_ADMIN_EMAIL=<admin-email> TEST_ADMIN_PASSWORD=<admin-password>
  *     (admin tests are skipped when the admin credentials are not provided)

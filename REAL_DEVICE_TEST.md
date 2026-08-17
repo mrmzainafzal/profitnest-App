@@ -63,7 +63,7 @@ In `.env` (local dev file, never commit):
 EXPO_PUBLIC_API_URL=http://192.168.1.100:3000
 ```
 
-The app reads this at bundle time. Any `EXPO_PUBLIC_API_URL` value the app sees must be the only base URL (production builds will use `https://api.<domain>` via `eas env:set` — never the LAN IP).
+The app reads this at bundle time. Any `EXPO_PUBLIC_API_URL` value the app sees must be the only base URL (production builds use `https://profitnest-app-3oq3.onrender.com` via `eas env:set` — never the LAN IP).
 
 ## 6. Start Expo
 

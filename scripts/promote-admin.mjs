@@ -64,7 +64,12 @@ const { uri, sslMode } = normalizeDatabaseUrl(databaseUrl);
 
 const connection = await mysql.createConnection({
   uri,
-  ssl: sslMode === "REQUIRED" || sslMode === "PREFERRED" ? {} : undefined,
+  ssl:
+    sslMode === "REQUIRED" || sslMode === "PREFERRED"
+      ? { rejectUnauthorized: false }
+      : sslMode === "VERIFY_CA" || sslMode === "VERIFY_IDENTITY"
+        ? { rejectUnauthorized: true }
+        : undefined,
 });
 
 const [result] = await connection.execute(
