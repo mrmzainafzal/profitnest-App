@@ -112,6 +112,11 @@ const config: ExpoConfig = {
     typedRoutes: true,
     reactCompiler: true,
   },
+  extra: {
+    eas: {
+      projectId: "063622d1-c886-4dd8-90d2-aad2f0a282a0",
+    },
+  },
 };
 
 export default config;
