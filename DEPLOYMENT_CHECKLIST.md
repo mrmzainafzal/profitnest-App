@@ -8,9 +8,8 @@ Verified repository facts (do not change without reason):
 | App slug | `profitnest` | set |
 | Version | `1.0.0` | set |
 | Android package (application ID) | `com.app.profitnest` | set — this is your Google Play identity, do not change it later |
-| Deep-link scheme | `manusprofitnest` | set (must be whitelisted in OAuth provider) |
-| Android deep-link redirect URI (mobile OAuth) | `manusprofitnest://oauth/callback` | derived from scheme |
-| Web OAuth redirect URI (server) | `https://<YOUR-API-DOMAIN>/api/oauth/callback` | depends on step C |
+| Deep-link scheme | `manusprofitnest` | set but no longer used — auth is in-app email/password (kept for compatibility) |
+| Auth system | built-in email/password (register/login/change-password) | no external OAuth provider required |
 | Permissions declared | `INTERNET`, `POST_NOTIFICATIONS` (+ platform defaults) | verified via prebuild manifest; `RECORD_AUDIO` removed |
 | Secret env vars in mobile bundle | none (`DATABASE_URL`, `JWT_SECRET`, DB credentials never exposed) | verified by grep |
 
@@ -29,13 +28,13 @@ Verified repository facts (do not change without reason):
 
 - [ ] Deploy the API server (`server/` → `pnpm build` → `node dist/index.mjs`) to a platform capable of the Node.js entry (e.g. Railway, Render, Fly.io, or a VPS behind a reverse proxy).
 - [ ] The server must bind `0.0.0.0` on the platform-provided `PORT` (already implemented).
-- [ ] No extra framework required — Express app in `server/_core/index.ts` serves `/api/health`, tRPC at `/api/trpc`, REST at `/api/auth/*`, OAuth at `/api/oauth/*`.
+- [ ] No extra framework required — Express app in `server/_core/index.ts` serves `/api/health`, tRPC at `/api/trpc`, REST at `/api/auth/*` (register, login, change-password, logout, me, session).
 
 ## C. HTTPS domain
 
 - [ ] Register a domain you own (e.g. `profitnest.com`).
 - [ ] API subdomain, e.g. `api.profitnest.com` → TLS certificate (Let's Encrypt or platform-managed).
-- [ ] Optional web preview subdomain, e.g. `app.profitnest.com` (needed only for browser/web OAuth flow).
+- [ ] Optional web preview subdomain, e.g. `app.profitnest.com` (needed only if you want the web preview; auth does not require a web OAuth flow anymore).
 - [ ] Do NOT use `http://` for production API — Android release builds block cleartext; server refuses `localhost` redirects in production.
 
 ### Exact DNS records (create after you provide the domain + host IP)
@@ -57,46 +56,20 @@ Provide on the hosting platform (NEVER in the app repo or EXPO_PUBLIC_*):
 | `NODE_ENV` | yes | `production` |
 | `PORT` | yes | `3000` (or platform-assigned) |
 | `DATABASE_URL` | yes | `mysql://user:***@host:3306/profitnest` |
-| `JWT_SECRET` | yes | `openssl rand -base64 48` output |
-| `VITE_APP_ID` | yes | OAuth client app ID (must equal `EXPO_PUBLIC_APP_ID`) |
-| `OAUTH_SERVER_URL` | yes | OAuth provider base URL (see E) |
-| `OWNER_OPEN_ID` | optional | openId promoted to admin on first sign-in |
-| `EXPO_WEB_PREVIEW_URL` | web-only | `https://app.profitnest.com` |
+| `JWT_SECRET` | yes | `openssl rand -base64 48` output (HS256 session signing; long-lived — changing it signs everyone out) |
+| `CORS_ORIGINS` | web-only | comma-separated allowed web origins (empty = reflect any origin, dev only) |
 
-## E. OAuth provider (external — must be configured by you)
+No OAuth variables exist anymore (`VITE_APP_ID`, `OAUTH_SERVER_URL`, `OWNER_OPEN_ID`, `EXPO_PUBLIC_OAUTH_*`, `EXPO_PUBLIC_APP_ID` were removed with the OAuth provider). The server signs its own HMAC session tokens; the mobile app sends them as a Bearer header (native) or cookie (web).
 
-The app and server use an OAuth authorization-code flow against an external provider. Nothing is live until the provider is configured.
+## D2. First admin account (once)
 
-Values the provider needs:
+After the first real user registers via the app (`POST /api/auth/register`), promote them:
 
-1. **Client / App ID** — the ID you register for ProfitNest (→ `VITE_APP_ID` / `EXPO_PUBLIC_APP_ID`).
-2. **Client secret / credentials** — kept server-side only, never in the app.
-3. **Allowed redirect URI (mobile)**: `manusprofitnest://oauth/callback`
-4. **Allowed redirect URI (web, if used)**: `https://api.profitnest.com/api/oauth/callback`
-5. **Authorization page**: must be reachable at `EXPO_PUBLIC_OAUTH_PORTAL_URL` — the mobile login opens `<portal>/app-auth?appId=…&redirectUri=…&state=…&type=signIn`. If your provider's portal does not serve `/app-auth` with this contract, login flow must be adapted.
-6. **Token/user endpoints**: `ExchangeToken` + `GetUserInfo` (gRPC `WebDevAuthPublicService`) under `OAUTH_SERVER_URL` — the server SDK in `server/_core/sdk.ts` calls these exact paths. If the provider differs, adapt `sdk.ts`.
+```bash
+DATABASE_URL="<production DATABASE_URL>" node scripts/promote-admin.mjs admin@example.com admin
+```
 
-### OAuth contract — verify before deployment
-
-Your provider MUST support this exact flow (as the server implements it):
-
-| Step | Endpoint / behavior | Server code |
-|---|---|---|
-| Authorization page | `GET <portal>/app-auth?appId&redirectUri&state&type` | client `constants/oauth.ts` `getLoginUrl()` |
-| Redirect back | `manusprofitnest://oauth/callback?code&state` (mobile) or `https://api.<domain>/api/oauth/callback` (web) | client `app/oauth/callback.tsx`, server `server/_core/oauth.ts` |
-| Code → token | `POST <OAUTH_SERVER_URL>/webdev.v1.WebDevAuthPublicService/ExchangeToken` with `{clientId, grantType:"authorization_code", code, redirectUri}` | `server/_core/sdk.ts` `OAuthService.getTokenByCode` |
-| Token → identity | `POST <OAUTH_SERVER_URL>/webdev.v1.WebDevAuthPublicService/GetUserInfo` with `{accessToken}` | `server/_core/sdk.ts` `OAuthService.getUserInfoByToken` |
-| Token → identity (JWT sessions) | `POST …/GetUserInfoWithJwt` with `{jwtToken, projectId}` | `server/_core/sdk.ts` `getUserInfoWithJwt` |
-
-**If your provider does NOT implement these two gRPC-style paths, adapt exactly these files before any deployment:**
-- `server/_core/sdk.ts` — `OAuthService.getTokenByCode` / `getUserInfoByToken` (token exchange + user fetch)
-- `server/_core/types/manusTypes.ts` — request/response shapes
-- `constants/oauth.ts` `getLoginUrl()` — if the portal contract (`/app-auth`) differs
-
-Do not fake compatibility: the server verifies `openId` and syncs the user from `GetUserInfo`; a provider that cannot return `openId` cannot sign users in without these adaptations.
-
-Login flow (already implemented end-to-end in code):
-`app login button → startOAuthLogin() → portal /app-auth → provider → redirect to manusprofitnest://oauth/callback?code&state → app/oauth/callback.tsx → POST exchange at /api/oauth/mobile → sessionToken stored in SecureStore → tRPC/REST calls with Bearer token → auth.me`.
+This replaces the old `OWNER_OPEN_ID` bootstrap. Reversible with `node scripts/promote-admin.mjs <email> user`.
 
 ## F. EAS project (Expo Application Services)
 
@@ -105,25 +78,23 @@ Login flow (already implemented end-to-end in code):
 - [ ] Create/link the project: `eas init` (slug `profitnest`).
 - [ ] Set **public** build env vars (these are embedded in the app — never put secrets here):
   - `eas env:set EXPO_PUBLIC_API_URL` → `https://api.profitnest.com`
-  - `eas env:set EXPO_PUBLIC_OAUTH_PORTAL_URL` → `https://<portal-domain>` (provider's /app-auth page)
-  - `eas env:set EXPO_PUBLIC_OAUTH_SERVER_URL` → provider API base (if used by native code — currently only server-side)
-  - `eas env:set EXPO_PUBLIC_APP_ID` → same ID as `VITE_APP_ID`
-  - optional: `EXPO_PUBLIC_OWNER_OPEN_ID`, `EXPO_PUBLIC_OWNER_NAME`
 - [ ] `eas.json` already defines the profiles: `development` (dev client), `preview` (internal APK), `production` (AAB + auto-incremented versionCode). No changes required.
 
 ## F2. Safe production smoke test (read-only)
 
-`tests/production.smoke.ts` covers health, public tRPC, auth (valid/invalid bearer), wallet, wallet.summary, plans, transactions, notifications, deposits, withdrawals, investments, and admin authorization. It never creates, mutates, or deletes anything.
+`tests/production.smoke.ts` covers health, public tRPC, auth (register/login/change-password for a dedicated smoke account), wallet, wallet.summary, plans, transactions, notifications, deposits, withdrawals, investments, and admin authorization.
 
 ```bash
-# Local verification against a migrated+seeded DB (mints test JWTs locally):
+# Local verification against a migrated+seeded DB:
 pnpm build
 node dist/index.mjs
 API_URL=http://localhost:3100 pnpm test:prod-smoke
 
-# After real deployment, with real OAuth sessions:
-API_URL=https://api.<domain> TEST_TOKEN=<user-session-token> pnpm test:prod-smoke
-TEST_ADMIN_TOKEN=<admin-session-token> pnpm test:prod-smoke   # adds the admin checks
+# After real deployment (the suite registers/logs in via the API itself):
+API_URL=https://api.<domain> TEST_EMAIL=smoke@example.com TEST_PASSWORD='...' \
+  TEST_ADMIN_EMAIL=admin@example.com TEST_ADMIN_PASSWORD='...' pnpm test:prod-smoke
+# (TEST_* overrides are optional; the suite falls back to local minted tokens
+#  signed with JWT_SECRET when they are missing)
 ```
 
 The two failed-attempt checks (401/403 on invalid bearer, UNAUTHORIZED on anonymous wallet) are deliberate negative tests — a passing suite proves authentication is enforced.
@@ -141,21 +112,17 @@ The two failed-attempt checks (401/403 on invalid bearer, UNAUTHORIZED on anonym
 eas login
 eas init
 eas env:set EXPO_PUBLIC_API_URL https://api.profitnest.com
-eas env:set EXPO_PUBLIC_OAUTH_PORTAL_URL https://<provider-portal-domain>
-eas env:set EXPO_PUBLIC_OAUTH_SERVER_URL <provider-api-base-url>
-eas env:set EXPO_PUBLIC_APP_ID <oauth-app-id>
 eas build -p android --profile preview
 ```
 
 - [ ] Install the downloadable APK on a real device (QR code from EAS).
-- [ ] Verify: OAuth login round-trip, sessions survive app restart (SecureStore), all Phase 1 screens against the **production** API.
+- [ ] Verify: register/login round-trip (email/password), sessions survive app restart (SecureStore), all Phase 1 screens against the **production** API.
 
 ## I. Real-device testing checklist
 
-- [ ] Login (portal → deep link → session) on a cold start and from background.
+- [ ] Login (email/password in-app: register or sign in) on a cold start and from background.
 - [ ] Pull-to-refresh, investments, deposits, withdrawals round-trip against live backend.
 - [ ] Logout clears SecureStore.
-- [ ] Deep link `manusprofitnest://oauth/callback?...` opens the app (no browser bounce).
 - [ ] Push notifications permission prompt appears once (if requested); in-app notification badge.
 - [ ] Test on at least 2 devices + 2 Android versions (min SDK 24 → latest).
 
@@ -173,7 +140,7 @@ eas build -p android --profile production
 ## K. Google Play Console
 
 - [ ] Create app entry with package `com.app.profitnest`, name `ProfitNest`.
-- [ ] **Data safety form**: this app does NOT collect personal data beyond OAuth identity used for the account; money transactions are user-directed. Answer accurately.
+- [ ] **Data safety form**: this app does NOT collect personal data beyond the email/password account identity; money transactions are user-directed. Answer accurately.
 - [ ] Declare permissions: `POST_NOTIFICATIONS` is a runtime permission — no Play declaration needed. No `RECORD_AUDIO`, no background services → no sensitive declarations.
 - [ ] App content: financial app — money-handling declarations may require additional info (contact, privacy policy URL).
 - [ ] Production track upload of the AAB, fill store listing (screenshots, description, privacy policy URL), then roll out.
@@ -190,10 +157,10 @@ The mobile backend already exposes every admin operation via `admin.*` tRPC proc
 | `admin.investments.complete` | mature an investment manually |
 | `admin.paymentMethods.list` | payment method management (read) |
 
-Verified: an admin session (`role=admin`, e.g. `OWNER_OPEN_ID` or seeded admin) gets 200 on `admin.users.stats`; a regular user is denied (FORBIDDEN). Nothing more is needed backend-side; a future admin panel only needs a UI (web) that calls these same procedures. The old Supabase admin system is separate and remains untouched (do not merge).
+Verified: an admin session (`role=admin`, set via `scripts/promote-admin.mjs`) gets 200 on `admin.users.stats`; a regular user is denied (FORBIDDEN). Nothing more is needed backend-side; a future admin panel only needs a UI (web) that calls these same procedures. The old Supabase admin system is separate and remains untouched (do not merge).
 
 ---
 
 ## Secrets guardrail (verified)
 
-`DATABASE_URL`, `JWT_SECRET`, DB passwords, OAuth client secrets must exist ONLY as server/environment values. The mobile bundle consumes only `EXPO_PUBLIC_*` variables, which are embedded and visible to users — never place secrets there (mirrored in `.env.example` comments).
+`DATABASE_URL`, `JWT_SECRET`, and DB passwords must exist ONLY as server/environment values. The mobile bundle consumes only `EXPO_PUBLIC_*` variables, which are embedded and visible to users — never place secrets there (mirrored in `.env.example` comments). Note: `JWT_SECRET` is NOT auto-generated by the app. Set a strong one in production (Render env) — keys used only in the local gitignored `.env` are for development.

@@ -20,32 +20,30 @@ pnpm dev               # http://localhost:5173
 The Vite dev server proxies `/api` to the backend (`http://localhost:3000`), so
 the session cookie flow works same-origin without CORS setup.
 
-### Signing in locally (before the OAuth provider is configured)
+### Signing in locally (development)
 
 1. Make sure the test DB is migrated + seeded (`tests/seed.sql` gives
    `e2e-admin` the admin role).
-2. Mint a session token with the backend `JWT_SECRET`:
+2. Mint a session token with the backend `JWT_SECRET` (first arg is the numeric
+   id of an existing user):
    ```bash
-   node scripts/mint-token.mjs e2e-admin "E2E Admin"
+   node scripts/mint-token.mjs 2 e2e-admin "E2E Admin"
    ```
    (the script reads `JWT_SECRET` from the root `.env`)
 3. Paste it on the login page under **"Sign in with token"**. The token is
    stored in `localStorage` and sent as a Bearer header.
 
-### Signing in with OAuth (production)
+### Signing in (production)
 
 Set in `admin/.env`:
 
 ```
-VITE_ADMIN_APP_ID=<same appId the backend uses (VITE_APP_ID)>
-VITE_ADMIN_OAUTH_PORTAL_URL=<OAuth portal base URL>
 VITE_ADMIN_API_URL=https://api.YOUR-DOMAIN.com
 ```
 
-The login button redirects through the provider; the backend callback sets the
-session cookie and sends the browser back to this app (the backend only honors
-the `redirect` parameter when it starts with `ADMIN_WEB_URL`, or is a
-`localhost` origin in development).
+The login page accepts **email + password** (same accounts as the mobile app;
+the backend requires `role = admin`, set via `scripts/promote-admin.mjs`). The
+"Sign in with token" fallback still works for minted tokens.
 
 ## Commands
 

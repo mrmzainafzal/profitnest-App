@@ -9,11 +9,9 @@ Every row must be checked off on a real device — local tests do NOT replace th
   (or install from a locally built APK). `preview` = `distribution: internal`, APK.
 - [ ] The API is reachable from the phone over **HTTPS** (`EXPO_PUBLIC_API_URL` baked
   into the build must be the public API URL, e.g. `https://api.your-domain.com`).
-- [ ] OAuth environment is real in the build: `EXPO_PUBLIC_OAUTH_PORTAL_URL`,
-  `EXPO_PUBLIC_OAUTH_SERVER_URL`, `EXPO_PUBLIC_APP_ID` (set via EAS env, NOT the repo `.env`).
 - [ ] Backend running against the real/production database, migrations applied.
-- [ ] Two test accounts: a normal user and an admin (same user as `OWNER_OPEN_ID` or an
-      admin-promoted row).
+- [ ] Two test accounts: a normal user (register via the app) and an admin
+      (register, then `DATABASE_URL="<prod>" node scripts/promote-admin.mjs <email> admin`).
 - [ ] At least one active payment method configured (with account title / number / IBAN).
 - [ ] At least one active investment plan (with min/max amounts).
 - [ ] Phone: Android 8+ (minSdk 24), installs from unknown sources allowed for the APK.
@@ -25,8 +23,8 @@ Every row must be checked off on a real device — local tests do NOT replace th
 | # | Test step | Expected |
 |---|---|---|
 | A1 | Fresh install (uninstall first, then install APK) | App opens to login screen (no stale session) |
-| A2 | Tap "Sign in" | System browser opens the OAuth portal login |
-| A3 | Complete OAuth login and return | App reopens via deep link `manusprofitnest://oauth/callback`, shows home, shows the correct user name/email |
+| A2 | Tap "Create account", register with email + password (min 8 chars) | Account created, lands on home, correct name/email shown |
+| A3 | Sign out, then sign in with the same credentials | Re-login works — new session, same account state |
 | A4 | Close app fully (swipe away), reopen | Still signed in — session persisted |
 | A5 | Sign out from Profile | Returns to login screen |
 | A6 | After sign-out, reopen the app | Still logged out (previous session must not come back) |
@@ -103,14 +101,14 @@ Every row must be checked off on a real device — local tests do NOT replace th
 | S2 | Use a second user account | Second user sees no deposits/withdrawals/ledger/notifications from the first |
 | S3 | Double-tap approve/reject quickly (admin) | Second action fails — status transition happens exactly once |
 | S4 | Attempt withdrawal > balance via a crafted request (e.g. edited request) | Server rejects: "Insufficient balance" |
-| S5 | Deep link directly: `manusprofitnest://oauth/callback?...` with fake params | App handles gracefully (error state), no crash |
+| S5 | Tamper test: while signed in, replace the stored session token with garbage (dev build) | App rejects on next request, returns to login, no data shown |
 
 ---
 
 ## Final release steps (after the device run passes)
 
 1. `npx eas-cli@15 build --platform android --profile production` (AAB, auto-incremented versionCode).
-2. Set production secrets via EAS env (`EXPO_PUBLIC_API_URL`, OAuth vars) — never in the repo `.env`.
+2. Set production secrets via EAS env (`EXPO_PUBLIC_API_URL` only) — never in the repo `.env`.
 3. Upload the AAB + screenshots to Play Console internal testing first.
 4. Fill the Play data-safety form (network, photos access via system picker, notifications permission declared).
 5. Run `pnpm test:e2e` on the production API before promoting the release.

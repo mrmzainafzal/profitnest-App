@@ -27,7 +27,6 @@ $env:NODE_ENV = "production"
 $env:PORT = "3000"
 $env:DATABASE_URL = "mysql://profitnest:profitnest@127.0.0.1:3306/profitnest"
 $env:JWT_SECRET = "a-long-random-test-secret"
-$env:VITE_APP_ID = "your-oauth-app-id"
 node dist/index.mjs
 ```
 
@@ -85,8 +84,10 @@ Expected: QR code + `Metro waiting on exp://192.168.1.100:8081`.
 
 ## 8. Login
 
-- Expected: tap login → system browser opens the OAuth portal → after sign-in the app returns via the deep link `manusprofitnest://oauth/callback` → "Authentication successful!" → lands on the tab home.
-- If the portal is not configured yet (env-dependent), this is the known external blocker — the gate will show the login screen; document it, do not fake a login.
+- On first launch (no session) the AuthGate login screen shows. Tap "Create account" to register: name (optional), email, password (min 8 chars) → lands on the tab home (auth is in-app email/password, no browser/deep-link involved).
+- Expected: register succeeds, profile shows the name/email, wallet loads from the server.
+- Sign out and back in with the same credentials → `POST /api/auth/login` returns a session; home loads again.
+- Wrong password → inline error, no session created.
 
 ## 9. Home
 
