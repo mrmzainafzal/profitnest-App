@@ -17,4 +17,14 @@ config.transformer = {
   _expoRelativeProjectRoot: __dirname,
 };
 
+// eas-cli (15.x) validates that the Metro config extends @expo/metro-config
+// by checking transformer.assetPlugins for expo-asset/tools/hashAssetFiles.
+// SDK 54's default config no longer adds it, so restore it explicitly —
+// @expo/metro-config still supports this legacy plugin (getAssets.js skips
+// its own hash injection when the plugin already set fileHashes).
+config.transformer.assetPlugins = [
+  ...(config.transformer.assetPlugins ?? []),
+  require.resolve("expo-asset/tools/hashAssetFiles"),
+];
+
 module.exports = config;
