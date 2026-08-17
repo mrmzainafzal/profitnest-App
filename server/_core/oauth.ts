@@ -3,6 +3,7 @@ import type { Express, Request, Response } from "express";
 import { getUserByOpenId, upsertUser } from "../db";
 import { getSessionCookieOptions } from "./cookies";
 import { sdk } from "./sdk";
+import { ENV } from "./env";
 
 function getQueryParam(req: Request, key: string): string | undefined {
   const value = req.query[key];
@@ -83,13 +84,42 @@ export function registerOAuthRoutes(app: Express) {
       const cookieOptions = getSessionCookieOptions(req);
       res.cookie(COOKIE_NAME, sessionToken, { ...cookieOptions, maxAge: ONE_YEAR_MS });
 
-      // Redirect to the frontend URL (Expo web on port 8081)
+      // Redirect to the frontend URL (Expo web on port 8081), or to the admin
+      // dashboard when the caller passed a whitelisted `redirect` target.
       // Cookie is set with parent domain so it works across both 3000 and 8081 subdomains
-      const frontendUrl =
-        process.env.EXPO_WEB_PREVIEW_URL ||
-        process.env.EXPO_PACKAGER_PROXY_URL ||
-        "http://localhost:8081";
-      res.redirect(302, frontendUrl);
+      const frontendUrl = process.env.EXPO_WEB_PREVIEW_URL || process.env.EXPO_PACKAGER_PROXY_URL;
+      const adminWebUrl = process.env.ADMIN_WEB_URL;
+      const redirectParam = getQueryParam(req, "redirect");
+
+      let target: string | null = null;
+      if (adminWebUrl && redirectParam && redirectParam.startsWith(adminWebUrl)) {
+        target = redirectParam;
+      } else if (
+        !ENV.isProduction &&
+        redirectParam &&
+        /^https?:\/\/localhost(:\d+)?($|\/)/.test(redirectParam)
+      ) {
+        // Dev-only: allow the admin dashboard (or any localhost origin) to receive
+        // the callback redirect. Never honoured in production.
+        target = redirectParam;
+      } else {
+        target = frontendUrl ?? null;
+      }
+
+      if (!target) {
+        if (ENV.isProduction) {
+          // Never redirect to localhost in production. The native app uses
+          // /api/oauth/mobile instead; this endpoint is only for web previews.
+          res.status(500).json({
+            error: "OAuth callback succeeded, but no redirect target is configured",
+          });
+          return;
+        }
+        res.redirect(302, "http://localhost:8081");
+        return;
+      }
+
+      res.redirect(302, target);
     } catch (error) {
       console.error("[OAuth] Callback failed", error);
       res.status(500).json({ error: "OAuth callback failed" });

@@ -33,6 +33,9 @@ yarn-error.*
 # local env files
 .env*.local
 
+# secrets - never commit real credentials; use .env.example as the template
+.env
+
 # typescript
 *.tsbuildinfo
 
@@ -64,3 +67,7 @@ Thumbs.db
 # Webdev artifacts (checkpoint zips, migrations, etc.)
 .webdev/
 .project-config.json
+
+# Local dev storage fallback
+.storage/
+

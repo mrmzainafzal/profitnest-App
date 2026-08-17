@@ -1,7 +1,14 @@
-// Preconfigured storage helpers for Manus WebDev templates
-// Uploads via Forge Server presigned URL to S3 (PUT direct).
-// Downloads return /manus-storage/{key} paths served via 307 redirect.
+// Storage helpers: Forge Server presigned URLs to S3 (production), or a local
+// filesystem fallback for development/test environments that have no Forge
+// credentials (NODE_ENV !== "production").
+// Uploads via Forge presigned URL (PUT direct to S3).
+// Downloads return /manus-storage/{key} paths served via 307 redirect (Forge)
+// or read from the local .storage directory (dev fallback).
 
+import { randomUUID } from "node:crypto";
+import { existsSync, mkdirSync } from "node:fs";
+import { writeFile } from "node:fs/promises";
+import { join, normalize, resolve, sep } from "node:path";
 import { ENV } from "./_core/env";
 
 function getForgeConfig() {
@@ -17,15 +24,52 @@ function getForgeConfig() {
   return { forgeUrl: forgeUrl.replace(/\/+$/, ""), forgeKey };
 }
 
+function hasForgeConfig() {
+  return Boolean(ENV.forgeApiUrl && ENV.forgeApiKey);
+}
+
 function normalizeKey(relKey: string): string {
   return relKey.replace(/^\/+/, "");
 }
 
 function appendHashSuffix(relKey: string): string {
-  const hash = crypto.randomUUID().replace(/-/g, "").slice(0, 8);
+  const hash = randomUUID().replace(/-/g, "").slice(0, 8);
   const lastDot = relKey.lastIndexOf(".");
   if (lastDot === -1) return `${relKey}_${hash}`;
   return `${relKey.slice(0, lastDot)}_${hash}${relKey.slice(lastDot)}`;
+}
+
+/** Absolute path of the local fallback storage directory. */
+export function getLocalStorageDir(): string {
+  return resolve(process.cwd(), ".storage");
+}
+
+/** Resolve a relative storage key against the local directory (traversal-safe). */
+export function resolveLocalKey(relKey: string): string | null {
+  const root = getLocalStorageDir();
+  const candidate = resolve(root, normalizeKey(relKey));
+  if (candidate !== root && !candidate.startsWith(root + sep)) {
+    return null;
+  }
+  return candidate;
+}
+
+const MIME_BY_EXT: Record<string, string> = {
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".gif": "image/gif",
+  ".webp": "image/webp",
+  ".svg": "image/svg+xml",
+  ".pdf": "application/pdf",
+  ".txt": "text/plain",
+  ".json": "application/json",
+};
+
+function contentTypeFor(key: string): string {
+  const ext = normalize(key).toLowerCase();
+  const idx = ext.lastIndexOf(".");
+  return MIME_BY_EXT[idx >= 0 ? ext.slice(idx) : ""] ?? "application/octet-stream";
 }
 
 export async function storagePut(
@@ -33,8 +77,31 @@ export async function storagePut(
   data: Buffer | Uint8Array | string,
   contentType = "application/octet-stream",
 ): Promise<{ key: string; url: string }> {
-  const { forgeUrl, forgeKey } = getForgeConfig();
   const key = appendHashSuffix(normalizeKey(relKey));
+
+  if (!hasForgeConfig()) {
+    if (ENV.isProduction) {
+      throw new Error(
+        "Storage config missing: set BUILT_IN_FORGE_API_URL and BUILT_IN_FORGE_API_KEY",
+      );
+    }
+    const filePath = resolveLocalKey(key);
+    if (!filePath) {
+      throw new Error(`Invalid storage key: ${key}`);
+    }
+    const root = getLocalStorageDir();
+    if (!existsSync(root)) {
+      mkdirSync(root, { recursive: true });
+    }
+    const parent = join(filePath, "..");
+    if (!existsSync(parent)) {
+      mkdirSync(parent, { recursive: true });
+    }
+    await writeFile(filePath, data);
+    return { key, url: `/manus-storage/${key}` };
+  }
+
+  const { forgeUrl, forgeKey } = getForgeConfig();
 
   // 1. Get presigned PUT URL from Forge
   const presignUrl = new URL("v1/storage/presign/put", forgeUrl + "/");
@@ -77,8 +144,18 @@ export async function storageGet(relKey: string): Promise<{ key: string; url: st
 }
 
 export async function storageGetSignedUrl(relKey: string): Promise<string> {
-  const { forgeUrl, forgeKey } = getForgeConfig();
   const key = normalizeKey(relKey);
+
+  if (!hasForgeConfig()) {
+    if (ENV.isProduction) {
+      throw new Error(
+        "Storage config missing: set BUILT_IN_FORGE_API_URL and BUILT_IN_FORGE_API_KEY",
+      );
+    }
+    return `/manus-storage/${key}`;
+  }
+
+  const { forgeUrl, forgeKey } = getForgeConfig();
 
   const getUrl = new URL("v1/storage/presign/get", forgeUrl + "/");
   getUrl.searchParams.set("path", key);
@@ -95,3 +172,5 @@ export async function storageGetSignedUrl(relKey: string): Promise<string> {
   const { url } = (await resp.json()) as { url: string };
   return url;
 }
+
+export { contentTypeFor as storageContentTypeFor };

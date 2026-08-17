@@ -55,8 +55,10 @@ export default function RootLayout() {
       new QueryClient({
         defaultOptions: {
           queries: {
-            // Disable automatic refetching on window focus for mobile
-            refetchOnWindowFocus: false,
+            // Refresh balances and ledger when the app regains focus so a
+            // finance screen never acts on a stale wallet (withdrawals validate
+            // against the fetched balance).
+            refetchOnWindowFocus: true,
             // Retry failed requests once
             retry: 1,
           },

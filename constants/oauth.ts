@@ -13,7 +13,12 @@ const env = {
   appId: process.env.EXPO_PUBLIC_APP_ID ?? "",
   ownerId: process.env.EXPO_PUBLIC_OWNER_OPEN_ID ?? "",
   ownerName: process.env.EXPO_PUBLIC_OWNER_NAME ?? "",
-  apiBaseUrl: process.env.EXPO_PUBLIC_API_BASE_URL ?? "",
+  // EXPO_PUBLIC_API_URL is the production API base URL.
+  // EXPO_PUBLIC_API_BASE_URL is kept as a backwards-compatible fallback.
+  apiBaseUrl:
+    process.env.EXPO_PUBLIC_API_URL ??
+    process.env.EXPO_PUBLIC_API_BASE_URL ??
+    "",
   deepLinkScheme: schemeFromBundleId,
 };
 
@@ -25,9 +30,12 @@ export const OWNER_NAME = env.ownerName;
 export const API_BASE_URL = env.apiBaseUrl;
 
 /**
- * Get the API base URL, deriving from current hostname if not set.
- * Metro runs on 8081, API server runs on 3000.
- * URL pattern: https://PORT-sandboxid.region.domain
+ * Get the API base URL.
+ * Priority:
+ *  1. EXPO_PUBLIC_API_URL (production, e.g. https://api.YOUR-DOMAIN.com)
+ *  2. EXPO_PUBLIC_API_BASE_URL (legacy fallback)
+ *  3. Web dev: derive from current hostname (Metro 8081 -> API 3000)
+ *  4. Empty string (relative URL) - local development fallback
  */
 export function getApiBaseUrl(): string {
   // If API_BASE_URL is set, use it

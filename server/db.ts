@@ -1,7 +1,8 @@
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
 import { InsertUser, users } from "../drizzle/schema";
 import { ENV } from "./_core/env";
+import { sanitizeForLog } from "./_core/log";
 
 let _db: ReturnType<typeof drizzle> | null = null;
 
@@ -11,11 +12,32 @@ export async function getDb() {
     try {
       _db = drizzle(process.env.DATABASE_URL);
     } catch (error) {
-      console.warn("[Database] Failed to connect:", error);
+      console.warn("[Database] Failed to initialize connection (check DATABASE_URL):", sanitizeForLog(error));
       _db = null;
     }
   }
   return _db;
+}
+
+/**
+ * Verify the database is reachable by running SELECT 1.
+ * Logs a sanitized error message on failure (never the connection string).
+ */
+export async function verifyDatabaseConnection(): Promise<{ ok: boolean; message: string }> {
+  const db = await getDb();
+  if (!db) {
+    return { ok: false, message: "DATABASE_URL is not configured" };
+  }
+
+  try {
+    await db.execute(sql`SELECT 1`);
+    return { ok: true, message: "ok" };
+  } catch (error) {
+    const message = sanitizeForLog(
+      error instanceof Error ? error.message : String(error),
+    );
+    return { ok: false, message };
+  }
 }
 
 export async function upsertUser(user: InsertUser): Promise<void> {
