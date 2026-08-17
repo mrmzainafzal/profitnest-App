@@ -2,6 +2,7 @@ import { eq, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
 import { InsertUser, users } from "../drizzle/schema";
 import { ENV } from "./_core/env";
+import { normalizeDatabaseUrl } from "./_core/dbUrl";
 import { sanitizeForLog } from "./_core/log";
 
 let _db: ReturnType<typeof drizzle> | null = null;
@@ -10,7 +11,7 @@ let _db: ReturnType<typeof drizzle> | null = null;
 export async function getDb() {
   if (!_db && process.env.DATABASE_URL) {
     try {
-      _db = drizzle(process.env.DATABASE_URL);
+      _db = drizzle(normalizeDatabaseUrl(process.env.DATABASE_URL));
     } catch (error) {
       console.warn("[Database] Failed to initialize connection (check DATABASE_URL):", sanitizeForLog(error));
       _db = null;
