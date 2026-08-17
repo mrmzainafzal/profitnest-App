@@ -21,8 +21,9 @@ export function AuthGate({ children }: { children: ReactNode }) {
       if (cancelled) return;
       if (!me?.openId) {
         setStatus({ state: "anonymous" });
-      } else if (me.id == null) {
-        // id is null for cron/system sessions — never admins.
+      } else if (me.id == null || me.role !== "admin") {
+        // id is null for cron/system sessions, and only admins may use this
+        // console — the backend enforces the same check.
         setStatus({ state: "denied", name: me.name });
       } else {
         setStatus({ state: "authed", name: me.name });

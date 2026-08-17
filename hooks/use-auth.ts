@@ -7,12 +7,14 @@ type UseAuthOptions = {
   autoFetch?: boolean;
 };
 
-const toAuthUser = (apiUser: NonNullable<Awaited<ReturnType<typeof Api.getMe>>>): Auth.User => ({
+const toAuthUser = (apiUser: Api.ApiUser): Auth.User => ({
   id: apiUser.id,
   openId: apiUser.openId,
   name: apiUser.name,
   email: apiUser.email,
+  emailVerified: apiUser.emailVerified,
   loginMethod: apiUser.loginMethod,
+  role: apiUser.role,
   lastSignedIn: new Date(apiUser.lastSignedIn),
 });
 
@@ -70,6 +72,46 @@ export function useAuth(options?: UseAuthOptions) {
     }
   }, []);
 
+  const login = useCallback(
+    async (email: string, password: string): Promise<Auth.User> => {
+      setLoading(true);
+      setError(null);
+      try {
+        const authedUser = await Api.login(email, password);
+        setUser(authedUser);
+        return authedUser;
+      } catch (err) {
+        const error = err instanceof Error ? err : new Error("Login failed");
+        console.error("[useAuth] login error:", error);
+        setError(error);
+        throw error;
+      } finally {
+        setLoading(false);
+      }
+    },
+    [],
+  );
+
+  const register = useCallback(
+    async (name: string, email: string, password: string): Promise<Auth.User> => {
+      setLoading(true);
+      setError(null);
+      try {
+        const authedUser = await Api.register(name, email, password);
+        setUser(authedUser);
+        return authedUser;
+      } catch (err) {
+        const error = err instanceof Error ? err : new Error("Registration failed");
+        console.error("[useAuth] register error:", error);
+        setError(error);
+        throw error;
+      } finally {
+        setLoading(false);
+      }
+    },
+    [],
+  );
+
   const logout = useCallback(async () => {
     try {
       await Api.logout();
@@ -114,6 +156,8 @@ export function useAuth(options?: UseAuthOptions) {
     error,
     isAuthenticated,
     refresh: fetchUser,
+    login,
+    register,
     logout,
   };
 }

@@ -12,6 +12,7 @@ export function FormInput({
   hint,
   multiline = false,
   autoCapitalize = "sentences",
+  secureTextEntry = false,
 }: {
   label: string;
   value: string;
@@ -22,6 +23,7 @@ export function FormInput({
   hint?: string;
   multiline?: boolean;
   autoCapitalize?: "none" | "sentences" | "words" | "characters";
+  secureTextEntry?: boolean;
 }) {
   const colors = useColors();
   return (
@@ -35,6 +37,7 @@ export function FormInput({
         keyboardType={keyboardType}
         multiline={multiline}
         autoCapitalize={autoCapitalize}
+        secureTextEntry={secureTextEntry}
         accessibilityLabel={label}
         style={[
           styles.input,

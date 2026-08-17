@@ -7,7 +7,9 @@ export type User = {
   openId: string;
   name: string | null;
   email: string | null;
+  emailVerified: boolean;
   loginMethod: string | null;
+  role: "user" | "admin";
   lastSignedIn: Date;
 };
 

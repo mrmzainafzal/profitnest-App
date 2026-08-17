@@ -1,11 +1,13 @@
-import { clearDevToken, getApiBase, getDevToken } from "./trpc";
+import { clearDevToken, getApiBase, getDevToken, setDevToken } from "./trpc";
 
 export type MeResponse = {
   id: number | null;
   openId: string | null;
   name: string | null;
   email: string | null;
+  emailVerified: boolean;
   loginMethod: string | null;
+  role: "user" | "admin";
   lastSignedIn: string | null;
 };
 
@@ -27,6 +29,30 @@ export async function fetchMe(): Promise<MeResponse | null> {
   } catch {
     return null;
   }
+}
+
+export type LoginResult = {
+  token: string;
+  user: MeResponse;
+};
+
+/**
+ * Sign in with email/password. The returned JWT is stored locally and sent
+ * as a Bearer token; the server also sets the session cookie.
+ */
+export async function login(email: string, password: string): Promise<LoginResult> {
+  const res = await fetch(`${getApiBase()}/api/auth/login`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    credentials: "include",
+    body: JSON.stringify({ email, password }),
+  });
+  const body = (await res.json().catch(() => ({}))) as Partial<LoginResult> & { error?: string };
+  if (!res.ok) {
+    throw new Error(body.error || `Login failed (${res.status})`);
+  }
+  setDevToken(body.token ?? "");
+  return body as LoginResult;
 }
 
 export async function logout(): Promise<void> {

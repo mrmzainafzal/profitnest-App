@@ -3,14 +3,17 @@
  *
  * The token is signed with the backend's JWT_SECRET (read from the root .env),
  * so this script MUST never run against a production secret. It exists only to
- * exercise the admin dashboard before the OAuth provider is configured.
+ * exercise the admin dashboard before real accounts are created.
+ *
+ * The token is only valid when `userId` matches an existing user in the
+ * database (the backend resolves sessions against the users table).
  *
  * Usage (from the admin/ directory):
- *   node scripts/mint-token.mjs [openId] [name]
- *   node scripts/mint-token.mjs e2e-admin "E2E Admin" > token.txt
+ *   node scripts/mint-token.mjs [userId] [openId] [name]
+ *   node scripts/mint-token.mjs 2 e2e-admin "E2E Admin" > token.txt
  *
  * Then paste the token into the admin login page ("Sign in with token").
- * The admin account must exist in the database with role = 'admin'.
+ * The account must exist in the database with role = 'admin'.
  */
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -42,11 +45,16 @@ if (!secret) {
   process.exit(1);
 }
 
-const openId = process.argv[2] ?? "e2e-admin";
-const name = process.argv[3] ?? "E2E Admin";
-const appId = env.VITE_APP_ID ?? "e2e-app";
+const userId = Number.parseInt(process.argv[2] ?? "1", 10);
+const openId = process.argv[3] ?? "e2e-admin";
+const name = process.argv[4] ?? "E2E Admin";
 
-const token = await new SignJWT({ openId, appId, name })
+if (!Number.isInteger(userId) || userId < 1) {
+  console.error("userId must be a positive integer (the numeric id of an existing user).");
+  process.exit(1);
+}
+
+const token = await new SignJWT({ userId, openId, name })
   .setProtectedHeader({ alg: "HS256", typ: "JWT" })
   .setExpirationTime(Math.floor(Date.now() / 1000) + 365 * 24 * 3600)
   .sign(new TextEncoder().encode(secret));

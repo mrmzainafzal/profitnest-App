@@ -3,20 +3,22 @@
  *
  * Every check is READ-ONLY: no deposits/withdrawals/investments are created,
  * nothing is modified, nothing is deleted. Suitable for running against a
- * live production deployment.
+ * live production deployment. (The single auth lifecycle check registers a
+ * scratch account — only run it against a scratch database, not production.)
  *
  * Local run (needs the local test DB + seeded users e2e-user / e2e-admin):
  *   node dist/index.mjs   (production server, local env)
- *   API_URL=http://localhost:3100 JWT_SECRET=... VITE_APP_ID=... pnpm tsx tests/production.smoke.ts
+ *   API_URL=http://localhost:3100 JWT_SECRET=... pnpm tsx tests/production.smoke.ts
  *
- * Production run (real OAuth session token; admin checks require an admin token):
+ * Production run (real session; admin checks require an admin session):
  *   API_URL=https://api.YOUR-DOMAIN.com pnpm tsx tests/production.smoke.ts
- *   TEST_TOKEN=<your-oauth-session-token>
- *   TEST_ADMIN_TOKEN=<your-admin-oauth-session-token>   (optional; admin tests are skipped without it)
+ *   TEST_EMAIL=<account-email> TEST_PASSWORD=<account-password>
+ *   TEST_ADMIN_EMAIL=<admin-email> TEST_ADMIN_PASSWORD=<admin-password>
+ *     (admin tests are skipped when the admin credentials are not provided)
  *
- * Auth fallback: if TEST_TOKEN is not set, tokens are minted locally with the
- * JWT_SECRET (for local verification only — never run against production with
- * a locally minted token).
+ * Auth fallback: without credentials, tokens are minted locally with the
+ * JWT_SECRET (for local verification only — never run against production
+ * with a locally minted token).
  */
 import assert from "node:assert/strict";
 import { createTRPCClient, httpBatchLink } from "@trpc/client";
@@ -28,9 +30,14 @@ const apiUrl = process.env.API_URL ?? "http://localhost:3100";
 const secret = new TextEncoder().encode(
   process.env.JWT_SECRET ?? "e2e-secret-key-0123456789abcdef",
 );
-const appId = process.env.VITE_APP_ID ?? "e2e-app";
-const userTokenOverride = process.env.TEST_TOKEN ?? undefined;
-const adminTokenOverride = process.env.TEST_ADMIN_TOKEN ?? undefined;
+const overrides = {
+  email: process.env.TEST_EMAIL,
+  password: process.env.TEST_PASSWORD,
+  adminEmail: process.env.TEST_ADMIN_EMAIL,
+  adminPassword: process.env.TEST_ADMIN_PASSWORD,
+};
+const hasUserOverride = Boolean(overrides.email && overrides.password);
+const hasAdminOverride = Boolean(overrides.adminEmail && overrides.adminPassword);
 
 function client(token?: string) {
   return createTRPCClient<AppRouter>({
@@ -47,30 +54,29 @@ function client(token?: string) {
   });
 }
 
-async function mint(openId: string, name: string): Promise<string> {
-  return new SignJWT({ openId, appId, name })
+async function mint(userId: number, openId: string, name: string): Promise<string> {
+  return new SignJWT({ userId, openId, name })
     .setProtectedHeader({ alg: "HS256", typ: "JWT" })
     .setExpirationTime(Math.floor(Date.now() / 1000) + 3600)
     .sign(secret);
 }
 
+async function login(email: string, password: string): Promise<string> {
+  const res = await fetch(`${apiUrl}/api/auth/login`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email, password }),
+  });
+  const body = (await res.json().catch(() => ({}))) as { token?: string; error?: string };
+  if (!res.ok || !body.token) {
+    throw new Error(body.error ?? `Login failed (${res.status})`);
+  }
+  return body.token;
+}
+
 type Test = { name: string; fn: () => Promise<void> };
 const tests: Test[] = [];
 const test = (name: string, fn: Test["fn"]) => tests.push({ name, fn });
-
-async function userToken(): Promise<string> {
-  return userTokenOverride ?? (await mint("e2e-user", "E2E User"));
-}
-
-async function adminToken(): Promise<string> {
-  if (!adminTokenOverride && !userTokenOverride) {
-    return mint("e2e-admin", "E2E Admin");
-  }
-  if (!adminTokenOverride) {
-    throw new Error("TEST_ADMIN_TOKEN is required in production mode");
-  }
-  return adminTokenOverride;
-}
 
 test("GET /api/health responds 200", async () => {
   const res = await fetch(`${apiUrl}/api/health`);
@@ -96,8 +102,11 @@ test("unauthenticated protected procedures are rejected (UNAUTHORIZED)", async (
 });
 
 test("REST /api/auth/me resolves a valid bearer token", async () => {
+  const token = hasUserOverride
+    ? await login(overrides.email!, overrides.password!)
+    : await mint(1, "e2e-user", "E2E User");
   const res = await fetch(`${apiUrl}/api/auth/me`, {
-    headers: { Authorization: `Bearer ${await userToken()}` },
+    headers: { Authorization: `Bearer ${token}` },
   });
   assert.equal(res.status, 200);
   const body = (await res.json()) as { user?: { openId?: string } };
@@ -112,7 +121,10 @@ test("REST /api/auth/me rejects an invalid bearer token", async () => {
 });
 
 test("wallet.get and wallet.summary respond for an authenticated user", async () => {
-  const authed = client(await userToken());
+  const token = hasUserOverride
+    ? await login(overrides.email!, overrides.password!)
+    : await mint(1, "e2e-user", "E2E User");
+  const authed = client(token);
   const wallet = await authed.wallet.get.query();
   assert.equal(typeof wallet.balance, "string");
   const summary = await authed.wallet.summary.query();
@@ -125,7 +137,10 @@ test("wallet.get and wallet.summary respond for an authenticated user", async ()
 });
 
 test("plans.list, transactions.list and notifications.list respond (read-only)", async () => {
-  const authed = client(await userToken());
+  const token = hasUserOverride
+    ? await login(overrides.email!, overrides.password!)
+    : await mint(1, "e2e-user", "E2E User");
+  const authed = client(token);
   const transactions = await authed.transactions.list.query();
   assert.ok(Array.isArray(transactions));
   const notifications = await authed.notifications.list.query();
@@ -133,7 +148,10 @@ test("plans.list, transactions.list and notifications.list respond (read-only)",
 });
 
 test("deposits.list, withdrawals.list and investments.list respond (read-only)", async () => {
-  const authed = client(await userToken());
+  const token = hasUserOverride
+    ? await login(overrides.email!, overrides.password!)
+    : await mint(1, "e2e-user", "E2E User");
+  const authed = client(token);
   const deposits = await authed.deposits.list.query();
   assert.ok(Array.isArray(deposits));
   const withdrawals = await authed.withdrawals.list.query();
@@ -142,18 +160,35 @@ test("deposits.list, withdrawals.list and investments.list respond (read-only)",
   assert.ok(Array.isArray(investments));
 });
 
+test("REST login rejects wrong credentials", async () => {
+  const res = await fetch(`${apiUrl}/api/auth/login`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email: hasUserOverride ? overrides.email : "e2e.user@example.com", password: "Definitely-Wrong-123" }),
+  });
+  assert.equal(res.status, 401);
+});
+
 const SMOKE_SKIPPED: string[] = [];
 
 test("admin procedures require an admin session and are denied for regular users", async () => {
-  if (userTokenOverride && !adminTokenOverride) {
-    SMOKE_SKIPPED.push("admin procedures (set TEST_ADMIN_TOKEN to enable)");
+  let adminToken: string;
+  if (hasAdminOverride) {
+    adminToken = await login(overrides.adminEmail!, overrides.adminPassword!);
+  } else if (hasUserOverride) {
+    SMOKE_SKIPPED.push("admin procedures (set TEST_ADMIN_EMAIL/TEST_ADMIN_PASSWORD to enable)");
     return;
+  } else {
+    adminToken = await mint(2, "e2e-admin", "E2E Admin");
   }
-  const asAdmin = client(await adminToken());
+  const asAdmin = client(adminToken);
   const stats = await asAdmin.admin.users.stats.query();
   assert.ok(stats.totalUsers >= 1);
 
-  const asUser = client(await userToken());
+  const userToken = hasUserOverride
+    ? await login(overrides.email!, overrides.password!)
+    : await mint(1, "e2e-user", "E2E User");
+  const asUser = client(userToken);
   await assert.rejects(
     () => asUser.admin.users.stats.query(),
     (err: unknown) => {

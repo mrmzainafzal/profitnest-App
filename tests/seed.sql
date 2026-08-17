@@ -11,6 +11,6 @@ INSERT INTO `investmentPlans` (name, description, minAmount, maxAmount, dailyRat
  ('Growth','A balanced medium-term plan with higher daily returns.','1000.00','10000.00','1.5000',60,1),
  ('Wealth','A long-term plan for larger capital.','10000.00','0.00','2.0000',90,1);
 INSERT INTO `users` (openId, name, email, loginMethod, role) VALUES
- ('e2e-user','E2E User','e2e.user@example.com','manus','user'),
- ('e2e-admin','E2E Admin','e2e.admin@example.com','manus','admin'),
- ('e2e-user-2','E2E User Two','e2e.user2@example.com','manus','user');
+ ('e2e-user','E2E User','e2e.user@example.com','password','user'),
+ ('e2e-admin','E2E Admin','e2e.admin@example.com','password','admin'),
+ ('e2e-user-2','E2E User Two','e2e.user2@example.com','password','user');

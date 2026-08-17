@@ -824,7 +824,11 @@ export async function listPendingWithdrawals() {
     .orderBy(withdrawals.createdAt);
 }
 
-export type AdminUserRow = typeof users.$inferSelect & {
+/** Admin user listing; passwordHash and emailVerified are intentionally excluded. */
+export type AdminUserRow = Omit<
+  typeof users.$inferSelect,
+  "emailVerified" | "passwordHash"
+> & {
   walletBalance: string | null;
 };
 

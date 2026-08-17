@@ -15,7 +15,6 @@ import { ErrorState } from "@/components/error-state";
 import { PrimaryButton } from "@/components/primary-button";
 import { StatusPill } from "@/components/status-pill";
 import { useAuthGate } from "@/components/auth-gate";
-import { useAuth } from "@/hooks/use-auth";
 import { useColors } from "@/hooks/use-colors";
 import { trpc } from "@/lib/trpc";
 import { formatDateTime, formatMoney } from "@/lib/format";
@@ -24,7 +23,7 @@ export default function ProfileTab() {
   const colors = useColors();
   const router = useRouter();
   const queryClient = useQueryClient();
-  const { logout } = useAuth();
+  const { logout } = useAuthGate();
   const { refresh: refreshGate } = useAuthGate();
   const [signingOut, setSigningOut] = useState(false);
 
@@ -100,7 +99,7 @@ export default function ProfileTab() {
             </View>
             <View style={styles.identityRow}>
               <Text style={[styles.label, { color: colors.muted }]}>Sign-in method</Text>
-              <Text style={[styles.value, { color: colors.foreground }]}>{user?.loginMethod ?? "manus"}</Text>
+              <Text style={[styles.value, { color: colors.foreground }]}>{user?.loginMethod ?? "password"}</Text>
             </View>
             <View style={styles.identityRow}>
               <Text style={[styles.label, { color: colors.muted }]}>Last sign-in</Text>

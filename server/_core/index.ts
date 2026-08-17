@@ -4,7 +4,7 @@ import { createServer } from "http";
 import net from "net";
 import { createExpressMiddleware } from "@trpc/server/adapters/express";
 import type { TRPCError } from "@trpc/server";
-import { registerOAuthRoutes } from "./oauth";
+import { registerAuthRoutes } from "./authRoutes";
 import { registerProofRoute } from "./proofs";
 import { registerStorageProxy } from "./storageProxy";
 import { appRouter } from "../routers";
@@ -104,7 +104,7 @@ async function startServer() {
 
   registerStorageProxy(app);
   registerProofRoute(app);
-  registerOAuthRoutes(app);
+  registerAuthRoutes(app);
 
   app.get("/api/health", (_req, res) => {
     res.json({ ok: true, timestamp: Date.now() });

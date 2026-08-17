@@ -1,29 +1,33 @@
 import { KeyRound, ShieldCheck } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { Button } from "../components/ui";
-import { clearDevToken, getApiBase, getDevToken, setDevToken } from "../lib/trpc";
-
-const APP_ID = (import.meta.env.VITE_ADMIN_APP_ID as string | undefined) ?? "";
-const PORTAL_URL = (import.meta.env.VITE_ADMIN_OAUTH_PORTAL_URL as string | undefined) ?? "";
+import { clearDevToken, getDevToken, setDevToken } from "../lib/trpc";
+import { login } from "../lib/api";
 
 export function LoginPage({ onSignedIn }: { onSignedIn: () => void }) {
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [token, setToken] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const hasLocalToken = !!getDevToken();
 
-  const oauthUrl = useMemo(() => {
-    if (!PORTAL_URL || !APP_ID) return null;
-    const redirectUri = `${getApiBase()}/api/oauth/callback?redirect=${encodeURIComponent(
-      window.location.origin,
-    )}`;
-    const url = new URL(`${PORTAL_URL}/app-auth`);
-    url.searchParams.set("appId", APP_ID);
-    url.searchParams.set("redirectUri", redirectUri);
-    url.searchParams.set("state", btoa(redirectUri));
-    url.searchParams.set("type", "signIn");
-    return url.toString();
-  }, []);
+  const useCredentials = async () => {
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail || !password) {
+      setError("Enter your email and password.");
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      await login(trimmedEmail, password);
+      onSignedIn();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Login failed");
+      setBusy(false);
+    }
+  };
 
   const useToken = () => {
     const value = token.trim();
@@ -57,19 +61,32 @@ export function LoginPage({ onSignedIn }: { onSignedIn: () => void }) {
         </div>
 
         <div className="rounded-2xl bg-white p-6 shadow-2xl">
-          {oauthUrl ? (
-            <a href={oauthUrl} className="block">
-              <Button className="w-full justify-center" type="button">
-                Sign in with OAuth
-              </Button>
-            </a>
-          ) : (
-            <div className="rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-800">
-              OAuth is not configured. Set <code>VITE_ADMIN_OAUTH_PORTAL_URL</code> and{" "}
-              <code>VITE_ADMIN_APP_ID</code> in <code>admin/.env</code> to enable the sign-in
-              button.
-            </div>
-          )}
+          <label className="mb-1.5 block text-xs font-medium text-slate-600">Email</label>
+          <input
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            type="email"
+            autoComplete="email"
+            placeholder="admin@example.com"
+            className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+          />
+          <label className="mb-1.5 mt-4 block text-xs font-medium text-slate-600">Password</label>
+          <input
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            type="password"
+            autoComplete="current-password"
+            placeholder="Your password"
+            onKeyDown={(e) => e.key === "Enter" && useCredentials()}
+            className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+          />
+          {error ? <p className="mt-2 text-sm text-red-600">{error}</p> : null}
+          <div className="mt-4">
+            <Button className="w-full justify-center" onClick={useCredentials} loading={busy}>
+              <KeyRound className="h-4 w-4" />
+              Sign in
+            </Button>
+          </div>
 
           <div className="my-5 flex items-center gap-3 text-xs text-slate-400">
             <span className="h-px flex-1 bg-slate-200" />
@@ -86,7 +103,6 @@ export function LoginPage({ onSignedIn }: { onSignedIn: () => void }) {
             placeholder="Paste a JWT minted with admin/scripts/mint-token.mjs"
             className="w-full rounded-lg border border-slate-300 px-3 py-2 font-mono text-xs outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
           />
-          {error ? <p className="mt-2 text-sm text-red-600">{error}</p> : null}
           <div className="mt-3">
             <Button className="w-full justify-center" onClick={useToken} loading={busy}>
               <KeyRound className="h-4 w-4" />

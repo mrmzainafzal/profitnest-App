@@ -15,10 +15,12 @@ function createAuthContext(): { ctx: TrpcContext; clearedCookies: CookieCall[] }
   
   const user: AuthenticatedUser = {
     id: 1,
-    openId: "sample-user",
+    openId: "local:sample@example.com",
     email: "sample@example.com",
+    emailVerified: true,
+    passwordHash: "hash-placeholder",
     name: "Sample User",
-    loginMethod: "manus",
+    loginMethod: "password",
     role: "user",
     createdAt: new Date(),
     updatedAt: new Date(),
