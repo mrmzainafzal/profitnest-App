@@ -1030,11 +1030,12 @@ const PROOF_MAGIC_BYTES: Array<{ mime: string; offset: number; bytes: number[] }
 ];
 
 /**
- * Upload a payment-proof image to the configured Forge/S3 storage (or the
- * local development fallback) and return its URL (served via /manus-storage)
- * and storage key. Only the URL and key are persisted — never the file
- * contents. The mime type is whitelisted, the file bytes are signature
- * checked, and the storage key never contains the original filename path.
+ * Upload a payment-proof image to the configured S3-compatible storage (or
+ * the local development fallback) and return its URL (served via
+ * /manus-storage) and storage key. Only the URL and key are persisted — never
+ * the file contents. The mime type is whitelisted, the file bytes are
+ * signature checked, and the storage key never contains the original filename
+ * path.
  */
 export async function uploadDepositProof(input: {
   dataBase64: string;
