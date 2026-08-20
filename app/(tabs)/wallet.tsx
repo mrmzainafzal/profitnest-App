@@ -72,7 +72,7 @@ export default function WalletTab() {
             {loading ? "—" : formatMoney(summary?.availableBalance ?? wallet?.balance, currency)}
           </Text>
           <Text style={styles.heroCaption}>
-            Every change is written to an immutable ledger entry by the server.
+            Every movement is recorded automatically in your account ledger.
           </Text>
         </View>
 

@@ -80,7 +80,7 @@ export default function WithdrawScreen() {
         <ScreenHeader
           eyebrow="WITHDRAWAL"
           title="Request a withdrawal."
-          subtitle="Your request is validated by the server. The amount is deducted from your balance only after an administrator approves it."
+          subtitle="Your request is reviewed by our team. The amount is deducted from your balance only after approval."
           backHref="/wallet"
         />{" "}
         <View
@@ -206,9 +206,9 @@ export default function WithdrawScreen() {
               </Text>{" "}
               <Text style={[styles.noticeBody, { color: colors.muted }]}>
                 {" "}
-                Withdrawals are processed by an administrator. Duplicate
-                requests and amounts exceeding your balance are rejected by the
-                server.{" "}
+                Withdrawals are processed by our team. Duplicate
+                requests and amounts exceeding your balance are automatically
+                rejected.{" "}
               </Text>{" "}
             </View>{" "}
           </>

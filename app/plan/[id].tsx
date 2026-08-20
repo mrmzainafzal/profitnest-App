@@ -133,7 +133,7 @@ export default function PlanDetailsScreen() {
             </Text>
             <Text style={[styles.successBody, { color: colors.muted }]}>
               Your {plan.name} investment of {formatMoney(invest.data?.amount ?? amount)} was
-              debited from your wallet and is now active. Returns are credited by the server when
+              debited from your wallet and is now active. Returns are credited automatically when
               your investment completes.
             </Text>
             <View style={styles.successActions}>
@@ -179,7 +179,7 @@ export default function PlanDetailsScreen() {
               <Text style={[styles.noticeTitle, { color: colors.foreground }]}>Before you invest</Text>
               <Text style={[styles.noticeBody, { color: colors.muted }]}>
                 Your investment amount is debited from your wallet immediately. The daily rate is
-                informational; the server calculates and credits returns when your investment completes.
+                informational; returns are credited automatically when your investment completes.
                 Returns are never guaranteed.
               </Text>
             </View>

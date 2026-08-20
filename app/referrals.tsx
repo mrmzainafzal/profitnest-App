@@ -33,7 +33,7 @@ export default function ReferralsScreen() {
         <ScreenHeader
           eyebrow="REFERRALS"
           title="Grow your network."
-          subtitle="Referral codes and rewards are managed by server-side rules."
+          subtitle="Invite friends and earn rewards on every successful referral."
           backHref="/profile"
         />
 
@@ -58,7 +58,7 @@ export default function ReferralsScreen() {
 
             <EmptyState
               title="No referral history yet"
-              body="When the backend registers referred users, their details and rewards will be listed here. Your unique referral code is provided by the server when referral tracking is configured."
+              body="Friends you invite appear here with their status, and your rewards are added to your balance automatically."
             />
           </>
         )}

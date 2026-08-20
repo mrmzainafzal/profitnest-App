@@ -34,7 +34,7 @@ export default function InvestmentsTab() {
           <Text style={[styles.eyebrow, { color: colors.primary }]}>MY INVESTMENTS</Text>
           <Text style={[styles.title, { color: colors.foreground }]}>Track what is active.</Text>
           <Text style={[styles.subtitle, { color: colors.muted }]}>
-            Statuses, dates, and amounts are recorded by the server at the time of purchase.
+            Statuses, dates, and amounts update automatically at the time of purchase.
           </Text>
         </View>
 

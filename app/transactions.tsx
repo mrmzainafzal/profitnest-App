@@ -57,7 +57,7 @@ export default function TransactionsScreen() {
         ) : txQ.data.length === 0 ? (
           <EmptyState
             title="No transactions yet"
-            body="Deposits, investments, earnings, and withdrawals will all be recorded here by the server."
+            body="Every deposit, investment, earning, and withdrawal appears here instantly."
           />
         ) : (
           <View style={[styles.listCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>

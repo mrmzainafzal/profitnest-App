@@ -150,8 +150,8 @@ export default function HomeScreen() {
           </Text>
           <Text style={styles.heroCaption}>
             {loading
-              ? "Fetching your live balance…"
-              : "Balances are recorded in your server-backed ledger."}
+              ? "Updating your balance…"
+              : "Your balance updates with every verified transaction."}
           </Text>
           <Link href="/wallet" asChild>
             <Pressable style={({ pressed }) => [styles.heroAction, pressed && styles.pressed]}>
@@ -163,7 +163,6 @@ export default function HomeScreen() {
 
         <View style={styles.sectionHeader}>
           <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Overview</Text>
-          <Text style={[styles.sectionMeta, { color: colors.muted }]}>Live from API</Text>
         </View>
         <View style={styles.summaryGrid}>
           <SummaryCard label="Pending balance" value={formatMoney(summary?.pendingDeposits, currency)} loading={loading} />
@@ -226,7 +225,7 @@ export default function HomeScreen() {
         {txQ.isPending && recent.length === 0 ? (
           <View style={[styles.emptyCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
             <ActivityIndicator size="small" color={colors.primary} />
-            <Text style={[styles.emptyBody, { color: colors.muted }]}>Loading your ledger…</Text>
+            <Text style={[styles.emptyBody, { color: colors.muted }]}>Loading your activity…</Text>
           </View>
         ) : recent.length === 0 ? (
           <View style={[styles.emptyCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>

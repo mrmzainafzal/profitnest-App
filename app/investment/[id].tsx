@@ -99,8 +99,8 @@ export default function InvestmentDetailsScreen() {
           </Text>
           <Text style={[styles.caption, { color: colors.muted }]}>
             {investment.status === "active"
-              ? "Returns are calculated and credited by the server when this investment completes."
-              : "This record is final and managed by the server."}
+              ? "Returns are credited automatically when your investment completes."
+              : "This record is final."}
           </Text>
         </View>
 

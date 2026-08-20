@@ -34,7 +34,7 @@ export default function PlansTab() {
           <Text style={[styles.eyebrow, { color: colors.primary }]}>INVESTMENT PLANS</Text>
           <Text style={[styles.title, { color: colors.foreground }]}>Choose with clarity.</Text>
           <Text style={[styles.subtitle, { color: colors.muted }]}>
-            Amounts, terms, and availability are always fetched from the secure API.
+            Amounts, terms, and availability are always up to date.
           </Text>
         </View>
 
