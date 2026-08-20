@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: profitnest-admin
+    runtime: static
+    rootDir: .
+    buildCommand: pnpm install && cd admin && pnpm check && pnpm build
+    staticPublishPath: ./admin/dist
+    envVars:
+      - key: VITE_ADMIN_API_URL
+        value: https://profitnest-app-3oq3.onrender.com
